@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Don't Smoke Marco!</title>
+    <style>
+        :root {
+            --theme-green: #00A651;
+            --header-bg: #ffffff;
+            --bg-main: #e8f0eb; 
+            --panel-bg: rgba(255, 255, 255, 0.85); 
+            --text-dark: #2c3e50;
+            --text-dim: #7f8c8d;
+            --accent-red: #e74c3c;
+            --calm-blue: #3498db; 
+            --gold: #f39c12;
+        }
+
+        body { 
+            margin: 0; 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            background-color: var(--bg-main); 
+            color: var(--text-dark); 
+            display: flex; 
+            flex-direction: column; 
+            min-height: 100vh; 
+            overflow-x: hidden; 
+        }
+
+        /* --- "YOU CAN!" TİPOGRAFİK ARKA PLAN --- */
+        .page-watermark {
+            position: fixed; top: -10%; left: -10%; width: 120%; height: 120%; 
+            z-index: 0; pointer-events: none; user-select: none;
+            display: flex; flex-direction: column; justify-content: center; gap: 1.5vh; 
+            align-items: center; opacity: 0.08; transform: rotate(-8deg); 
+        }
+        .wm-line {
+            font-size: clamp(40px, 11vw, 160px); font-weight: 900; letter-spacing: 0.3vw;
+            white-space: nowrap; font-family: 'Arial Black', Impact, sans-serif;
+            line-height: 1; text-transform: uppercase;
+        }
+        .wm-line:nth-child(even) { transform: translateX(4vw); }
+        .wm-line:nth-child(odd) { transform: translateX(-4vw); }
+        .wm-green { color: var(--theme-green); }
+        .wm-white { color: #ffffff; text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.15); }
+
+        #top-bar, #main-content, #bottom-controls { position: relative; z-index: 2; }
+        #top-bar { background-color: var(--header-bg); padding: 20px; box-shadow: 0 2px 15px rgba(0, 0, 0, 0.05); text-align: center; border-bottom: 3px solid var(--theme-green); }
+        #logo-container { position: absolute; left: 30px; top: 50%; transform: translateY(-50%); }
+        #chronometer { background: #ffffff; padding: 15px 35px; border-radius: 15px; display: inline-block; border: 2px solid var(--theme-green); box-shadow: 0 4px 15px rgba(0, 166, 81, 0.1); text-align: center; }
+        #chrono-top { display: block; font-size: 18px; color: var(--text-dim); font-family: 'Segoe UI', sans-serif; margin-bottom: 5px; letter-spacing: 1px; text-transform: uppercase; }
+        .chrono-num { font-size: 34px; color: var(--text-dark); font-weight: 900; margin-right: 5px; font-family: 'Courier New', Courier, monospace; }
+        #chrono-bottom { display: block; border-top: 1px solid #e0e0e0; padding-top: 10px; margin-top: 10px; }
+        .chrono-num-bottom { font-size: 42px; color: var(--theme-green); font-weight: bold; font-family: 'Courier New', Courier, monospace; }
+        .chrono-text-bottom { font-size: 16px; color: var(--text-dim); font-family: 'Segoe UI', sans-serif; margin-right: 12px; margin-left: 2px; letter-spacing: 1px; text-transform: uppercase; font-weight: normal; }
+
+        #main-content { flex-grow: 1; display: flex; justify-content: center; align-items: center; padding: 40px 20px; }
+        
+        .screen { 
+            display: none; width: 100%; max-width: 850px; 
+            background-color: var(--panel-bg); 
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-radius: 20px; padding: 40px 30px; box-sizing: border-box; 
+            border: 1px solid rgba(255,255,255,0.4); 
+            flex-direction: column; align-items: center; justify-content: center; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.06); 
+        }
+        .screen.active { display: flex; }
+
+        .stats-container { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; align-items: center; margin-bottom: 25px; font-size: 32px; background: rgba(248, 251, 249, 0.9); padding: 20px 50px; border-radius: 18px; border: 1px solid #dcebdf; color: var(--text-dark); }
+        .hs-label { font-size: 20px; color: var(--theme-green); font-weight: bold; }
+        #gameCanvas { background-color: #87ceeb; border-radius: 15px; border: 3px solid var(--theme-green); max-width: 100%; box-shadow: 0 10px 25px rgba(0,166,81,0.15); cursor: pointer; touch-action: none; }
+        
+        #achievements-list { width: 100%; max-height: 450px; overflow-y: auto; padding-right: 10px; }
+        .achievement-item { display: flex; align-items: center; background: rgba(248, 251, 249, 0.9); padding: 18px 25px; border-radius: 15px; margin-bottom: 15px; border: 1px solid #e2eee6; transition: all 0.3s ease; text-align: left; }
+        .achievement-item.unlocked { background: #ffffff; border-left: 6px solid var(--theme-green); box-shadow: 0 4px 12px rgba(0, 166, 81, 0.06); }
+        .achievement-item.locked { opacity: 0.55; }
+        .ach-icon { font-size: 32px; margin-right: 20px; }
+        .ach-details { flex-grow: 1; }
+        .ach-title { font-weight: 800; font-size: 18px; color: var(--text-dark); margin: 0; }
+        .ach-desc { font-size: 14px; color: var(--text-dim); margin: 4px 0 0 0; line-height: 1.4; }
+        .ach-status { display: flex; flex-direction: column; align-items: center; justify-content: center; margin-left: 15px; min-width: 70px; }
+        .status-locked { font-size: 24px; font-weight: bold; color: #bdc3c7; }
+        .status-unlocked { font-size: 24px; font-weight: bold; color: var(--theme-green); }
+
+        #bottom-controls { background-color: var(--header-bg); padding: 25px; display: flex; justify-content: center; gap: 25px; border-top: 1px solid #e0e0e0; position: sticky; bottom: 0; box-shadow: 0 -4px 15px rgba(0,0,0,0.03); flex-wrap: wrap; }
+        button { padding: 15px 35px; font-size: 16px; font-weight: bold; border: none; border-radius: 12px; cursor: pointer; text-transform: uppercase; transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s; }
+        button:hover { transform: translateY(-3px); box-shadow: 0 6px 15px rgba(0,0,0,0.1); }
+        button:active { transform: translateY(0); }
+        .btn-craving { background-color: var(--theme-green); color: #ffffff; width: 250px; }
+        .btn-achievements { background-color: #ffffff; color: var(--theme-green); border: 2px solid var(--theme-green); }
+        .btn-smoke { background-color: #ffffff; color: var(--accent-red); border: 2px solid var(--accent-red); }
+        .btn-back { background-color: #ffffff; color: var(--text-dark); margin-top: 10px; border: 2px solid #ccc; }
+
+        /* --- MODAL (KRİZ VE TETİKLEYİCİ) TASARIMI --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            z-index: 1000; display: none; justify-content: center; align-items: center;
+        }
+        .modal-box {
+            background: #ffffff; padding: 40px; border-radius: 20px;
+            width: 90%; max-width: 450px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); text-align: center;
+        }
+        .breathe-circle {
+            width: 140px; height: 140px; border-radius: 50%;
+            background-color: var(--theme-green); color: white;
+            display: flex; align-items: center; justify-content: center;
+            margin: 50px auto; font-weight: 900; font-size: 22px;
+            transition: transform 4s ease-in-out, background-color 4s ease-in-out;
+            box-shadow: 0 10px 30px rgba(0, 166, 81, 0.4);
+        }
+        .scale-up { transform: scale(1.7); background-color: #2ecc71; }
+        .scale-down { transform: scale(0.9); background-color: #1abc9c; }
+
+        .btn-trigger { padding: 15px; font-size: 14px; font-weight: bold; border: none; border-radius: 12px; cursor: pointer; color: #fff; transition: transform 0.2s; }
+        .btn-trigger:hover { transform: translateY(-3px); }
+        .t-stress { background: var(--accent-red); }
+        .t-meal { background: var(--gold); }
+        .t-coffee { background: #8e44ad; }
+        .t-social { background: #3498db; }
+
+        /* --- MOBİL CİLASI (Responsive) --- */
+        @media (max-width: 950px) {
+            #top-bar { display: flex; flex-direction: column; align-items: center; padding: 15px; }
+            #logo-container { position: static; transform: none; margin-bottom: 15px; }
+            .chrono-num { font-size: 24px; }
+            .chrono-num-bottom { font-size: 32px; }
+        }
+        @media (max-width: 768px) {
+            /* SAYAÇ KISMI İÇİN DÜZELTMELER */
+            #chronometer { 
+                width: 100%; 
+                box-sizing: border-box; 
+                padding: 15px 10px; 
+            }
+            #chrono-top { 
+                font-size: 13px; 
+                line-height: 1.8; 
+            }
+            .chrono-num { 
+                font-size: 18px; 
+            }
+            #chrono-bottom { 
+                line-height: 1.8; 
+            }
+            .chrono-num-bottom { 
+                font-size: 24px; 
+            }
+            .chrono-text-bottom { 
+                font-size: 12px; 
+                margin-right: 6px; 
+            }
+            .chrono-num-bottom[style] { 
+                font-size: 16px !important; 
+            }
+
+            /* Diğer Mobil Düzeltmeler */
+            #main-content { padding: 20px 10px; }
+            .screen { padding: 20px 15px; }
+            .stats-container { padding: 15px; font-size: 20px; gap: 15px; flex-direction: column; text-align: center; margin-bottom: 15px; }
+            #trigger-stat-container { border-left: none !important; border-top: 2px solid #e0e0e0; padding-left: 0 !important; padding-top: 15px; align-items: center !important; }
+            #live-score-display { font-size: 18px !important; right: 15px !important; top: 10px !important; }
+            #status-text { font-size: 14px !important; }
+            #bottom-controls { position: relative; padding: 15px; flex-direction: column; gap: 12px; }
+            #bottom-controls button { width: 100% !important; margin: 0; }
+            .wm-line { font-size: clamp(30px, 8vw, 100px); }
+            .btn-back { width: 100% !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="page-watermark">
+        <div class="wm-line wm-green">YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN!</div>
+        <div class="wm-line wm-white">YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN!</div>
+        <div class="wm-line wm-green">YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN!</div>
+        <div class="wm-line wm-white">YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN!</div>
+        <div class="wm-line wm-green">YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN!</div>
+        <div class="wm-line wm-white">YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN!</div>
+        <div class="wm-line wm-green">YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN!</div>
+        <div class="wm-line wm-white">YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN!</div>
+        <div class="wm-line wm-green">YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN!</div>
+        <div class="wm-line wm-white">YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN! YOU CAN!</div>
+    </div>
+
+    <!-- MODAL SİSTEMİ -->
+    <div id="modal-overlay" class="modal-overlay">
+        <!-- 1. Kriz Seçim Menüsü -->
+        <div class="modal-box" id="modal-menu">
+            <h2 style="margin-top:0; color: var(--accent-red); font-size: 28px;">🚨 CRAVING INCOMING!</h2>
+            <p style="color: var(--text-dim); font-size: 16px; margin-bottom: 30px; line-height: 1.5;">
+                Cravings usually peak and pass within 3 to 5 minutes. Don't let it win!<br><br>Ride the wave by playing with Marco, or calm your mind with Box Breathing.
+            </p>
+            <div style="display:flex; flex-direction:column; gap:15px;">
+                <button class="btn-craving" style="width:100%;" onclick="startModalGame()">PLAY MINIGAME</button>
+                <button class="btn-achievements" style="width:100%;" onclick="startBreathing()">BOX BREATHING</button>
+                <button class="btn-back" style="width:100%; margin-top:10px;" onclick="closeModal()">CANCEL</button>
+            </div>
+        </div>
+        
+        <!-- 2. Nefes Egzersizi -->
+        <div class="modal-box" id="modal-breathe" style="display:none;">
+            <h2 style="margin-top:0; color: var(--theme-green);">BOX BREATHING</h2>
+            <p style="color: var(--text-dim); font-size: 15px;">Focus on the circle. Match your breath to its size.</p>
+            <div class="breathe-circle" id="b-circle">
+                <span id="b-text" style="letter-spacing: 2px;">READY?</span>
+            </div>
+            <button class="btn-back" style="width:100%; margin-top:20px;" onclick="finishBreathing()">END EXERCISE</button>
+        </div>
+
+        <!-- 3. Tetikleyici Analizi -->
+        <div class="modal-box" id="modal-trigger" style="display:none;">
+            <h2 style="margin-top:0; color: var(--theme-green); font-size: 28px;">CRAVING MANAGED! 🎉</h2>
+            <p style="color: var(--text-dim); font-size: 16px; margin-bottom: 20px;">Great job! To help us track your patterns, what triggered your urge this time?</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                <button class="btn-trigger t-stress" onclick="logTrigger('stress')">STRESS</button>
+                <button class="btn-trigger t-meal" onclick="logTrigger('meal')">AFTER MEAL</button>
+                <button class="btn-trigger t-coffee" onclick="logTrigger('coffee')">COFFEE</button>
+                <button class="btn-trigger t-social" onclick="logTrigger('social')">SOCIAL</button>
+            </div>
+            <button class="btn-back" style="width:100%; margin-top:20px;" onclick="closeModal()">SKIP</button>
+        </div>
+
+        <!-- 4. Oyun Sonu Motivasyon Ekranı -->
+        <div class="modal-box" id="modal-gameover" style="display:none;">
+            <h2 style="margin-top:0; color: var(--accent-red); font-size: 28px;">STUMBLED, BUT NOT BEATEN! 💪</h2>
+            <p style="color: var(--text-dim); font-size: 16px; margin-bottom: 20px;">
+                Don't give up, keep going! Every craving you fight makes you stronger. Take a deep breath and try again.<br><br>
+                Score: <span id="final-score" style="color: var(--theme-green); font-weight: bold; font-size: 22px;">0</span>
+            </p>
+            <button class="btn-back" style="width:100%; margin-top:10px;" onclick="closeModal()">RETURN TO DASHBOARD</button>
+        </div>
+    </div>
+
+    <div id="top-bar">
+        <div id="logo-container">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 90" height="70" style="display: block; width: auto; max-width: 100%;">
+              <g transform="translate(5, 0)">
+                <circle cx="45" cy="45" r="42" fill="#00A651" />
+                <circle cx="45" cy="45" r="38" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.6" />
+                <g transform="translate(18, 26)">
+                  <rect x="5" y="32" width="40" height="6" fill="#e74c3c" rx="1.5" />
+                  <rect x="13" y="32" width="6" height="6" fill="#ffffff" />
+                  <rect x="31" y="32" width="6" height="6" fill="#ffffff" />
+                  <line x1="9" y1="38" x2="9" y2="50" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+                  <line x1="41" y1="38" x2="41" y2="50" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+                </g>
+                <g fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2, 0)">
+                  <circle cx="45" cy="22" r="4.5" fill="#ffffff" stroke="none" />
+                  <line x1="43" y1="29" x2="48" y2="46" />
+                  <path d="M48,46 L62,43 L69,48" />
+                  <path d="M48,46 L38,50 L44,58" />
+                  <path d="M44,32 L56,35 L59,28" />
+                  <path d="M44,32 L34,36 L30,26" />
+                </g>
+              </g>
+              <g transform="translate(115, 0)">
+                <text x="0" y="44" font-family="'Segoe UI', Roboto, Helvetica, sans-serif" font-size="28" font-weight="900" fill="#2c3e50" letter-spacing="3">
+                  DON'T SMOKE <tspan fill="#00A651">MARCO!</tspan>
+                </text>
+                <text x="2" y="68" font-family="'Segoe UI', Roboto, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#7f8c8d" letter-spacing="4.5">
+                  STAY STRONG • KEEP BREATHING
+                </text>
+              </g>
+            </svg>
+        </div>
+        <div id="chronometer">
+            <div id="chrono-top"></div>
+            <div id="chrono-bottom"></div>
+        </div>
+    </div>
+
+    <div id="main-content">
+        <div id="dashboard" class="screen active">
+            <div class="stats-container">
+                <div class="stat"><span class="hs-label">HIGH SCORE:</span> <span id="highscore-display">0</span></div>
+                
+                <div class="stat" id="trigger-stat-container" style="display:none; border-left: 2px solid #e0e0e0; padding-left: 30px; flex-direction: column; align-items: flex-start; justify-content: center;">
+                    <div>
+                        <span class="hs-label" style="color: var(--text-dim);">MAIN TRIGGER:</span> 
+                        <span id="trigger-display" style="color: var(--calm-blue); font-weight: 900;">-</span>
+                    </div>
+                    <span style="font-size: 15px; color: #7f8c8d; font-weight: 600; margin-top: 6px; letter-spacing: 0.5px;">
+                        We must fill its place with Marco's help!
+                    </span>
+                </div>
+            </div>
+            
+            <div id="game-wrapper" style="position: relative; width: 100%; display: flex; justify-content: center; margin-bottom: 10px;">
+                <div id="live-score-display" style="position: absolute; top: 15px; right: 45px; font-size: 28px; font-weight: bold; color: #ffffff; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); display: none;">SCORE: <span id="live-score">0</span></div>
+                <canvas id="gameCanvas" width="760" height="300"></canvas>
+            </div>
+            <h2 id="status-text" style="color: var(--theme-green); margin-top: 5px; font-size: 20px; letter-spacing: 1px; text-align: center;">SWIPE UP/SPACE: JUMP | SWIPE DOWN/CTRL: DUCK</h2>
+        </div>
+
+        <div id="achievements-screen" class="screen">
+            <h2 style="color: var(--text-dark); font-size: 32px; margin-bottom: 20px; letter-spacing: 1px;">ACHIEVEMENTS & MILESTONES</h2>
+            <div id="achievements-list"></div>
+            <button class="btn-back" onclick="showScreen('dashboard')">Back to Dashboard</button>
+        </div>
+    </div>
+
+    <div id="bottom-controls">
+        <button id="btn-action" class="btn-craving" onclick="handleActionClick()">CRAVING ALERT!</button>
+        <button class="btn-achievements" onclick="showScreen('achievements-screen')">ACHIEVEMENTS</button>
+        <button class="btn-smoke" onclick="takeDamage()">I SMOKED...</button>
+    </div>
+
+    <script>
+        // --- WEB AUDIO API (RETRO SYNTHESIZER) ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new AudioContext();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(freq, type, duration, vol=0.1) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.frequency.setValueAtTime(freq[0], audioCtx.currentTime);
+            if(freq.length > 1) osc.frequency.exponentialRampToValueAtTime(freq[1], audioCtx.currentTime + duration);
+            
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playJump() { initAudio(); playTone([300, 600], 'sine', 0.15, 0.2); }
+        function playDuck() { initAudio(); playTone([400, 150], 'triangle', 0.15, 0.2); }
+        function playAchievement() {
+            initAudio();
+            playTone([440], 'square', 0.1, 0.05); 
+            setTimeout(() => playTone([554], 'square', 0.1, 0.05), 100); 
+            setTimeout(() => playTone([659], 'square', 0.2, 0.05), 200); 
+            setTimeout(() => playTone([880], 'square', 0.4, 0.05), 300); 
+        }
+
+        // --- GLOBAL STATE & VERİTABANI ---
+        let state = { 
+            startTime: Date.now(), 
+            highScore: 0, 
+            unlocked: [],
+            triggers: { stress: 0, meal: 0, coffee: 0, social: 0 } 
+        };
+        const imgAvatar = new Image(); imgAvatar.src = 'avatar.png';
+
+        // --- TETİKLEYİCİ (TRIGGER) ANALİZ SİSTEMİ ---
+        function showTriggerModal() {
+            initAudio();
+            document.getElementById('modal-overlay').style.display = 'flex';
+            document.getElementById('modal-menu').style.display = 'none';
+            document.getElementById('modal-breathe').style.display = 'none';
+            if (document.getElementById('modal-gameover')) document.getElementById('modal-gameover').style.display = 'none';
+            document.getElementById('modal-trigger').style.display = 'block';
+            playAchievement(); 
+        }
+
+        function logTrigger(type) {
+            state.triggers[type]++;
+            updateTriggerUI();
+            closeModal();
+        }
+
+        function updateTriggerUI() {
+            let total = state.triggers.stress + state.triggers.meal + state.triggers.coffee + state.triggers.social;
+            if(total === 0) return;
+            
+            let maxTrigger = 'stress';
+            let maxVal = state.triggers.stress;
+            if(state.triggers.meal > maxVal) { maxVal = state.triggers.meal; maxTrigger = 'meal'; }
+            if(state.triggers.coffee > maxVal) { maxVal = state.triggers.coffee; maxTrigger = 'coffee'; }
+            if(state.triggers.social > maxVal) { maxVal = state.triggers.social; maxTrigger = 'social'; }
+            
+            let percentage = Math.round((maxVal / total) * 100);
+            let triggerNames = { stress: "STRESS", meal: "AFTER MEAL", coffee: "COFFEE", social: "SOCIAL" };
+            
+            document.getElementById('trigger-stat-container').style.display = 'flex';
+            document.getElementById('trigger-display').innerText = `${percentage}% ${triggerNames[maxTrigger]}`;
+        }
+
+        // --- KRİZ YÖNETİMİ (MODAL & NEFES) ---
+        let breatheInterval;
+        function handleActionClick() {
+            if(gameMode === 'IDLE') {
+                initAudio();
+                document.getElementById('modal-overlay').style.display = 'flex';
+                document.getElementById('modal-menu').style.display = 'block';
+                document.getElementById('modal-breathe').style.display = 'none';
+                document.getElementById('modal-trigger').style.display = 'none';
+                if (document.getElementById('modal-gameover')) document.getElementById('modal-gameover').style.display = 'none';
+            }
+        }
+
+        function startModalGame() {
+            closeModal();
+            startGame();
+        }
+
+        function startBreathing() {
+            document.getElementById('modal-menu').style.display = 'none';
+            document.getElementById('modal-breathe').style.display = 'block';
+            
+            const circle = document.getElementById('b-circle');
+            const text = document.getElementById('b-text');
+            
+            let phase = 0;
+            const phases = [
+                { t: 'INHALE', c: 'scale-up' },
+                { t: 'HOLD', c: 'scale-up' },
+                { t: 'EXHALE', c: 'scale-down' },
+                { t: 'HOLD', c: 'scale-down' }
+            ];
+
+            function nextPhase() {
+                text.innerText = phases[phase].t;
+                circle.className = 'breathe-circle ' + phases[phase].c;
+                phase = (phase + 1) % 4;
+            }
+            
+            nextPhase(); 
+            breatheInterval = setInterval(nextPhase, 4000); 
+        }
+
+        function finishBreathing() {
+            clearInterval(breatheInterval);
+            document.getElementById('b-circle').className = 'breathe-circle'; 
+            document.getElementById('b-text').innerText = 'READY?';
+            showTriggerModal(); 
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').style.display = 'none';
+            clearInterval(breatheInterval);
+            document.getElementById('b-circle').className = 'breathe-circle';
+            document.getElementById('b-text').innerText = 'READY?';
+            if (document.getElementById('modal-gameover')) document.getElementById('modal-gameover').style.display = 'none';
+        }
+
+        // --- KRONOMETRE & BAŞARILAR ---
+        const achievementsData = [
+            { id: 1, time: 1200000, title: "First Relief", desc: "20 Minutes: Blood pressure and heart rate have returned to normal.", icon: "❤️" },
+            { id: 2, time: 28800000, title: "Deep Breath", desc: "8 Hours: Blood oxygen levels have increased, carbon monoxide dropped by half.", icon: "💨" },
+            { id: 3, time: 86400000, title: "Clean Blood", desc: "24 Hours: Carbon monoxide is completely cleared. Heart attack risk begins to decrease.", icon: "🌱" },
+            { id: 4, time: 172800000, title: "Gourmet Days", desc: "48 Hours: Nicotine is completely flushed out. Sense of taste and smell have sharpened.", icon: "🍓" },
+            { id: 5, time: 259200000, title: "Lungs' Revenge", desc: "3 Days: Airways relax, breathing becomes easier. Energy increases.", icon: "🫁" },
+            { id: 6, time: 604800000, title: "Budget Friendly", desc: "1 Week: Noticeable financial savings and coughing subsides.", icon: "🪙" },
+            { id: 7, time: 2592000000, title: "True Freedom", desc: "1 Month: Lung function increases by up to 30%. Wheezing and shortness of breath stop.", icon: "🏆" },
+            { id: 8, time: 7776000000, title: "Better Circulation", desc: "3 Months: Blood circulation improves significantly. Walking becomes much easier.", icon: "🚶" },
+            { id: 9, time: 15552000000, title: "Stress Relief", desc: "6 Months: Stress levels decrease dramatically compared to when you were smoking.", icon: "🧘" },
+            { id: 10, time: 31536000000, title: "Heart Shield", desc: "1 Year: Risk of coronary heart disease is halved compared to a smoker's.", icon: "🛡️" },
+            { id: 11, time: 94608000000, title: "Cellular Repair", desc: "3 Years: Risk of heart attack drops to that of a non-smoker.", icon: "🧬" },
+            { id: 12, time: 157680000000, title: "Cancer Defense", desc: "5 Years: Risk of mouth, throat, esophagus, and bladder cancers is cut in half.", icon: "⚔️" },
+            { id: 13, time: 315360000000, title: "Lung Restoration", desc: "10 Years: Risk of dying from lung cancer is about half that of a smoker.", icon: "✨" },
+            { id: 14, time: 473040000000, title: "Like It Never Happened", desc: "15 Years: Risk of coronary heart disease is exactly that of a non-smoker's.", icon: "🌟" },
+            { id: 15, time: 630720000000, title: "Total Victory", desc: "20 Years: Risk of all smoking-related causes of death drops to the level of a person who has never smoked.", icon: "👑" }
+        ];
+
+        function updateChronometer() {
+            const now = Date.now();
+            const diff = Math.max(0, now - state.startTime); 
+            const totalDays = Math.floor(diff / 86400000);
+            
+            const ms = diff % 1000; const s = Math.floor(diff / 1000) % 60; const m = Math.floor(diff / 60000) % 60; const h = Math.floor(diff / 3600000) % 24;
+            const years = Math.floor(totalDays / 365); const months = Math.floor((totalDays % 365) / 30); const weeks = Math.floor((totalDays % 30) / 7); const days = totalDays % 7;
+            const f = (n, l=2) => String(n).padStart(l, '0');
+            
+            document.getElementById('chrono-top').innerHTML = `<span class="chrono-num">${f(years)}</span>Years <span class="chrono-num">${f(months)}</span>Months <span class="chrono-num">${f(weeks)}</span>Weeks <span class="chrono-num">${f(days)}</span>Days`;
+            document.getElementById('chrono-bottom').innerHTML = `<span class="chrono-num-bottom">${f(h)}</span><span class="chrono-text-bottom">Hours</span><span class="chrono-num-bottom">${f(m)}</span><span class="chrono-text-bottom">Minutes</span><span class="chrono-num-bottom">${f(s)}</span><span class="chrono-text-bottom">Seconds</span><span class="chrono-num-bottom" style="font-size: 22px;">${f(ms, 3)}</span><span class="chrono-text-bottom" style="margin-right: 0;">ms</span>`;
+            
+            let justUnlocked = false;
+            achievementsData.forEach(ach => {
+                if (diff >= ach.time && !state.unlocked.includes(ach.id)) {
+                    state.unlocked.push(ach.id);
+                    justUnlocked = true;
+                }
+            });
+
+            if (justUnlocked && diff > 2000) playAchievement();
+
+            if(document.getElementById('achievements-screen').classList.contains('active')) renderAchievements(diff);
+            requestAnimationFrame(updateChronometer);
+        }
+
+        function updateUI() { document.getElementById('highscore-display').innerText = state.highScore; }
+
+        function takeDamage() { 
+            if(confirm("Smoking will reset EVERYTHING! Progress, achievements, and milestones will be lost. Are you sure?")) { 
+                state.startTime = Date.now(); 
+                state.unlocked = []; 
+                state.triggers = { stress: 0, meal: 0, coffee: 0, social: 0 }; 
+                document.getElementById('trigger-stat-container').style.display = 'none';
+                
+                gameMode = 'IDLE'; 
+                if(document.activeElement) document.activeElement.blur(); 
+                document.getElementById('live-score-display').style.display = 'none'; 
+                document.getElementById('status-text').innerText = "STAY STRONG, KEEP BREATHING"; 
+                document.getElementById('btn-action').innerText = "CRAVING ALERT!"; 
+                document.getElementById('btn-action').disabled = false; 
+                standUp(); 
+                marco.y = canvas.height - marco.height - 20; 
+                obstacles = []; 
+
+                updateUI(); 
+                showScreen('dashboard'); 
+            } 
+        }
+        
+        function showScreen(s) { 
+            document.querySelectorAll('.screen').forEach(x => x.classList.remove('active')); 
+            document.getElementById(s).classList.add('active'); 
+            if(s === 'achievements-screen') renderAchievements(Math.max(0, Date.now() - state.startTime));
+            window.scrollTo(0, 0); updateUI(); 
+        }
+        
+        function renderAchievements(currentDiff) {
+            const container = document.getElementById('achievements-list');
+            container.innerHTML = achievementsData.map(ach => {
+                const isUnlocked = currentDiff >= ach.time;
+                return `
+                    <div class="achievement-item ${isUnlocked ? 'unlocked' : 'locked'}">
+                        <div class="ach-icon">${ach.icon}</div>
+                        <div class="ach-details">
+                            <h3 class="ach-title">${ach.title}</h3>
+                            <p class="ach-desc">${ach.desc}</p>
+                        </div>
+                        <div class="ach-status">
+                            ${isUnlocked ? '<span class="status-unlocked">✓</span>' : '<span class="status-locked">🔒</span>'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- OYUN MOTORU VE FİZİKLER (Masaüstü asla değişmez, sadece mobilde telafi var) ---
+        const canvas = document.getElementById('gameCanvas'); const ctx = canvas.getContext('2d');
+        let gameMode = 'IDLE'; let frameCount = 0; let currentScore = 0; let framesSinceLastSpawn = 0; let touchStartY = 0;
+        const MARCO_NORMAL_H = 100; const MARCO_DUCK_H = 50;
+
+        // BİLGİSAYAR VE MOBİL FİZİKLERİ BİRBİRİNDEN AYRILDI (Masaüstü HİÇ elenmedi!)
+        let isMobilePhone = window.innerWidth <= 768;
+        // Mobil hızı masaüstünün tam 2 katı yapıldı (Fizik kurallarıyla orantılı)
+        let baseGravity = isMobilePhone ? 2.0 : 0.5;
+        let baseJump = isMobilePhone ? -27 : -13.5;
+        let baseSpeed = isMobilePhone ? 8 : 4;
+        
+        let gameSpeed = baseSpeed;
+        let marco = { x: 100, y: 180, width: 80, height: MARCO_NORMAL_H, dy: 0, gravity: baseGravity, jumpPower: baseJump, isGrounded: false, isDucking: false };
+        let obstacles = [];
+        
+        let clouds = [
+            { x: 150, y: 40, size: 45, speed: 0.3 },
+            { x: 450, y: 70, size: 55, speed: 0.4 },
+            { x: 800, y: 30, size: 40, speed: 0.25 }
+        ];
+
+        function startGame() { 
+            if(document.activeElement) document.activeElement.blur(); 
+            
+            // Ekran boyutunu tekrar kontrol edip fizikleri ayarla
+            isMobilePhone = window.innerWidth <= 768;
+            baseGravity = isMobilePhone ? 2.0 : 0.5;
+            baseJump = isMobilePhone ? -27 : -13.5;
+            baseSpeed = isMobilePhone ? 8 : 4;
+            
+            gameMode = 'PLAYING'; 
+            marco.x = 100; 
+            marco.height = MARCO_NORMAL_H; 
+            marco.isDucking = false; 
+            marco.y = canvas.height - marco.height - 20; 
+            marco.dy = 0; 
+            marco.gravity = baseGravity;
+            marco.jumpPower = baseJump;
+            obstacles = []; 
+            frameCount = 0; 
+            framesSinceLastSpawn = 0; 
+            currentScore = 0; 
+            gameSpeed = baseSpeed; 
+            
+            document.getElementById('live-score').innerText = "0"; 
+            document.getElementById('live-score-display').style.display = 'block'; 
+            document.getElementById('status-text').innerText = "SWIPE UP/SPACE: JUMP | SWIPE DOWN/CTRL: DUCK"; 
+            document.getElementById('btn-action').innerText = "PLAYING..."; 
+            document.getElementById('btn-action').disabled = true; 
+        }
+        
+        function stopGame() { 
+            gameMode = 'IDLE'; 
+            document.getElementById('live-score-display').style.display = 'none'; 
+            document.getElementById('status-text').innerText = "STAY STRONG, KEEP BREATHING"; 
+            document.getElementById('btn-action').innerText = "CRAVING ALERT!"; 
+            document.getElementById('btn-action').disabled = false; 
+            standUp(); 
+            marco.y = canvas.height - marco.height - 20; 
+            obstacles = []; 
+            
+            if (document.getElementById('modal-gameover')) {
+                document.getElementById('final-score').innerText = currentScore;
+                document.getElementById('modal-overlay').style.display = 'flex';
+                document.getElementById('modal-menu').style.display = 'none';
+                document.getElementById('modal-breathe').style.display = 'none';
+                document.getElementById('modal-trigger').style.display = 'none';
+                document.getElementById('modal-gameover').style.display = 'block';
+            }
+        }
+        
+        function jump() { if(marco.isGrounded && gameMode === 'PLAYING' && !marco.isDucking) { marco.dy = marco.jumpPower; marco.isGrounded = false; playJump(); } }
+        function duck() { if(gameMode === 'PLAYING' && !marco.isDucking) { marco.isDucking = true; marco.height = MARCO_DUCK_H; if(marco.isGrounded) marco.y += (MARCO_NORMAL_H - MARCO_DUCK_H); playDuck(); } }
+        function standUp() { if(marco.isDucking) { marco.isDucking = false; marco.height = MARCO_NORMAL_H; if(marco.isGrounded) marco.y -= (MARCO_NORMAL_H - MARCO_DUCK_H); } }
+
+        window.addEventListener('keydown', (e) => { if(gameMode === 'PLAYING') { if(e.code === 'Space') { e.preventDefault(); jump(); } if(e.code === 'ControlLeft' || e.code === 'ControlRight') { e.preventDefault(); duck(); } } });
+        window.addEventListener('keyup', (e) => { if(gameMode === 'PLAYING' && (e.code === 'ControlLeft' || e.code === 'ControlRight')) { e.preventDefault(); standUp(); } });
+        canvas.addEventListener('touchstart', (e) => { if(gameMode === 'PLAYING') { e.preventDefault(); touchStartY = e.changedTouches[0].screenY; } }, {passive: false});
+        canvas.addEventListener('touchend', (e) => { if(gameMode === 'PLAYING') { e.preventDefault(); let deltaY = e.changedTouches[0].screenY - touchStartY; if(deltaY < -30) jump(); else if(deltaY > 30) { duck(); setTimeout(standUp, 800); } else jump(); } }, {passive: false});
+
+        function renderCanvas() {
+            ctx.fillStyle = '#87ceeb'; ctx.fillRect(0, 0, canvas.width, canvas.height); 
+            ctx.fillStyle = '#ffdb58'; ctx.beginPath(); ctx.arc(700, 50, 30, 0, Math.PI*2); ctx.fill(); 
+            
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            clouds.forEach(c => {
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, c.size * 0.6, 0, Math.PI * 2);
+                ctx.arc(c.x + c.size * 0.5, c.y - c.size * 0.3, c.size * 0.7, 0, Math.PI * 2);
+                ctx.arc(c.x + c.size * 1.1, c.y, c.size * 0.6, 0, Math.PI * 2);
+                ctx.fill();
+                
+                c.x -= (gameMode === 'PLAYING') ? c.speed + (gameSpeed * 0.15) : c.speed;
+                
+                if (c.x + c.size * 2 < 0) {
+                    c.x = canvas.width + 50;
+                    c.y = 20 + Math.random() * 60;
+                }
+            });
+
+            ctx.fillStyle = '#00A651'; ctx.fillRect(0, canvas.height - 20, canvas.width, 20); 
+            
+            if (gameMode === 'IDLE') {
+                let bigWidth = 120; let bigHeight = 150; 
+                let currentMarcoX = (canvas.width / 2) - (bigWidth / 2); 
+                let currentMarcoY = (canvas.height - bigHeight - 20) + Math.sin(frameCount * 0.05) * 8; 
+                if(imgAvatar.complete && imgAvatar.naturalHeight !== 0) ctx.drawImage(imgAvatar, currentMarcoX, currentMarcoY, bigWidth, bigHeight); else { ctx.fillStyle = '#00A651'; ctx.fillRect(currentMarcoX, currentMarcoY, bigWidth, bigHeight); }
+            } else if (gameMode === 'PLAYING') {
+                marco.dy += marco.gravity; marco.y += marco.dy; if(marco.y + marco.height >= canvas.height - 20) { marco.y = canvas.height - marco.height - 20; marco.dy = 0; marco.isGrounded = true; } else marco.isGrounded = false;
+                if(imgAvatar.complete && imgAvatar.naturalHeight !== 0) ctx.drawImage(imgAvatar, marco.x, marco.y, marco.width, marco.height); else { ctx.fillStyle = '#00A651'; ctx.fillRect(marco.x, marco.y, marco.width, marco.height); }
+                
+                framesSinceLastSpawn++; let currentSpawnInterval = Math.max(60, 130 - Math.floor(currentScore * 1.5)); 
+                if(framesSinceLastSpawn >= currentSpawnInterval) { framesSinceLastSpawn = 0; let type = Math.random() > 0.5 ? 'low' : 'high'; obstacles.push({ x: canvas.width, y: type === 'low' ? canvas.height - 70 : 0, width: 50, height: type === 'low' ? 50 : 210, passed: false, type: type }); }
+                for(let i = obstacles.length - 1; i >= 0; i--) {
+                    let o = obstacles[i]; o.x -= gameSpeed;
+                    if (o.type === 'low') { ctx.fillStyle = '#e74c3c'; ctx.fillRect(o.x, o.y, o.width, 10); ctx.fillStyle = '#ffffff'; ctx.fillRect(o.x + 10, o.y, 10, 10); ctx.fillRect(o.x + 30, o.y, 10, 10); ctx.fillStyle = '#2c3e50'; ctx.fillRect(o.x, o.y + 10, 5, 40); ctx.fillRect(o.x + 45, o.y + 10, 5, 40); }
+                    else { ctx.fillStyle = '#2c3e50'; ctx.fillRect(o.x + 25, 0, 10, 160); ctx.fillStyle = '#e74c3c'; ctx.fillRect(o.x, 160, o.width, 50); ctx.fillStyle = '#ffffff'; ctx.font = "20px Arial"; ctx.fillText("⚠", o.x + 15, 195); }
+                    
+                    if(marco.x + 15 < o.x + o.width && marco.x + marco.width - 15 > o.x && marco.y + 10 < o.y + o.height && marco.y + marco.height - 10 > o.y) { 
+                        if(currentScore > state.highScore) state.highScore = currentScore; 
+                        stopGame(); 
+                        updateUI(); break; 
+                    }
+                    if(o.x + o.width < marco.x && !o.passed) { 
+                        o.passed = true; 
+                        currentScore++; 
+                        document.getElementById('live-score').innerText = currentScore; 
+                        if(currentScore > state.highScore) state.highScore = currentScore; 
+                        
+                        let maxS = isMobilePhone ? 28 : 14;
+                        let incS = isMobilePhone ? 0.16 : 0.08;
+                        if(gameSpeed < maxS) gameSpeed += incS; 
+                        
+                        updateUI(); 
+                    }
+                    if(o.x + o.width < 0) obstacles.splice(i, 1);
+                }
+            }
+            frameCount++; requestAnimationFrame(renderCanvas);
+        }
+        updateChronometer(); updateUI(); renderCanvas();
+    </script>
+</body>
+</html>
